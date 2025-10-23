@@ -1,0 +1,60 @@
+import pymysql
+import pandas as pd 
+
+# --- CARGA DEL DATAFRAME (df) ---
+try:
+    nombre_archivo = 'unidad 3 taller 9 datos_relacionales.xlsx'
+    nombre_hoja = 'Hoja1' # <--- ESPECIFICAMOS EL NOMBRE DE LA HOJA
+    
+    # Usamos pd.read_excel() y el parámetro sheet_name
+    df = pd.read_excel(nombre_archivo, sheet_name=nombre_hoja) 
+    
+    print(f"✅ Archivo '{nombre_archivo}' y hoja '{nombre_hoja}' cargados correctamente. ({len(df)} filas)")
+
+except FileNotFoundError:
+    print(f"❌ Error: El archivo '{nombre_archivo}' no se encontró en la carpeta.")
+    exit()
+except Exception as e:
+    # Este error podría ocurrir si la hoja 'Hoja1' no existe o hay problemas de formato
+    print(f"❌ Error al cargar la hoja '{nombre_hoja}' del archivo: {e}")
+    exit()
+# -------------------------------------
+
+# --- CONEXIÓN A MYSQL Y CÓDIGO DE INSERCIÓN ---
+conexion = pymysql.connect(
+    host='localhost',
+    user='root',
+    password='',
+    database='taller_unidad3'
+)
+
+cursor = conexion.cursor()
+
+# --- INSERTAR DATOS DEL EXCEL (usando las columnas de su imagen) ---
+for i, fila in df.iterrows():
+    sql = '''
+    INSERT INTO empleados (Employee_ID, Full_Name, Job_Title, Department, Business_Unit, Gender, Ethnicity, Age, Annual_Salary, Bonus)
+    VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
+    '''
+    valores = (
+        fila['Employee_ID'],
+        fila['Full_Name'],
+        fila['Job_Title'],
+        fila['Department'],
+        fila['Business_Unit'],
+        fila['Gender'],
+        fila['Ethnicity'],
+        # Aseguramos la conversión de tipos
+        int(fila['Age']),
+        # Las columnas Annual_Salary y Bonus parecen ser números (flotantes), 
+        # pero la base de datos puede ser estricta. Las dejamos como flotantes.
+        float(fila['Annual_Salary']), 
+        float(fila['Bonus'])
+    )
+    # Tenga en cuenta que el código optimizado usaría executemany() como sugerimos antes.
+    cursor.execute(sql, valores)
+
+conexion.commit()
+print("✅ Datos insertados correctamente en la tabla empleados.")
+
+conexion.close()
